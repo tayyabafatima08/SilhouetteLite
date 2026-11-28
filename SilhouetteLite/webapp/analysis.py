@@ -18,7 +18,11 @@ from webapp.action_log import trace_digest
 
 WEBAPP_DIR = Path(__file__).resolve().parent
 SAMPLES_PATH = WEBAPP_DIR / "samples" / "samples.json"
-DEFENSE_PLOT = WEBAPP_DIR.parent / "defense" / "results" / "accuracy_vs_overhead.png"
+_DEFENSE_RESULTS = WEBAPP_DIR.parent / "defense" / "results"
+# Prefer the comparison with WTF-PAD (compare_wtfpad.py); fall back to our curve alone.
+DEFENSE_PLOT = next((p for p in (_DEFENSE_RESULTS / "defense_comparison.png",
+                                 _DEFENSE_RESULTS / "accuracy_vs_overhead.png") if p.exists()),
+                    _DEFENSE_RESULTS / "accuracy_vs_overhead.png")
 SAMPLES_PER_SITE = 2
 MAX_SAMPLE_SITES = 20
 

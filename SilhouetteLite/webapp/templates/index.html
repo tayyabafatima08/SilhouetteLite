@@ -66,9 +66,10 @@
 
 {% if has_plot %}
 <section class="card">
-  <h2>Accuracy vs padding overhead</h2>
-  <p class="muted">From the defense experiment (<code>defense/experiments/plot_overhead_curve.py</code>).</p>
-  <img class="plot" src="{{ url_for('defense_plot') }}" alt="Line chart of classifier accuracy falling as padding bandwidth overhead rises from none to heavy">
+  <h2>Accuracy vs defense overhead</h2>
+  <p class="muted">The attack re-run on held-out traces under our padding at three strengths, and on the dataset's own WTF-PAD defended version of the same page loads where available
+    (<code>defense/experiments/compare_wtfpad.py</code>).</p>
+  <img class="plot" src="{{ url_for('defense_plot') }}" alt="Chart of attack accuracy against bandwidth overhead for each defense; accuracy falls as overhead rises. Exact figures are in docs/defense_results.md">
 </section>
 {% endif %}
 
