@@ -17,3 +17,19 @@ def apply_padding(trace, strength):
     returns: list[int]  (padded trace)
     """
     return _apply_padding(trace, strength)
+
+
+HIGH_RISK = 0.70
+MEDIUM_RISK = 0.40
+
+
+def risk_verdict(confidence):
+    """
+    confidence: float in [0, 1]  (the attack's confidence in its top guess)
+    returns: "HIGH" (> 70%) | "MEDIUM" (40% to 70%) | "LOW" (< 40%)
+    """
+    if confidence > HIGH_RISK:
+        return "HIGH"
+    if confidence >= MEDIUM_RISK:
+        return "MEDIUM"
+    return "LOW"
