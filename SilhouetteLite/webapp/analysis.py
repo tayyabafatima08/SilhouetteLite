@@ -10,9 +10,8 @@ import random
 import threading
 from pathlib import Path
 
-import joblib
-
 from attack.config import MODEL_PATH, RESULTS_DIR
+from attack.model.predict import _load as _model_bundle
 from defense.padding.apply_padding import PADDING_RATES, padding_overhead
 from interfaces import apply_padding, predict, risk_verdict
 from webapp.action_log import trace_digest
@@ -59,7 +58,9 @@ def model_available():
 def feature_type_importance():
     """Model-wide importance per feature type (what the model relies on most)."""
     if "groups" not in _cache:
-        bundle = joblib.load(MODEL_PATH)
+        # Reuse the copy predict() already holds: the full model is large, and
+        # loading it twice can exhaust memory on a small machine.
+        bundle = _model_bundle()
         names = bundle.get("feature_names")
         importances = bundle["model"].feature_importances_
         totals = {}
