@@ -77,3 +77,30 @@ are the strongest signals. Direction distribution dominates on this dataset.
 - The model is lightly regularised (min_samples_leaf=5) and compressed to keep the
   saved file small enough to share; this trades ~1.5% accuracy for a ~50x smaller
   model.
+## Optional extension: small 1D CNN
+A second attack that learns its own features from the raw direction sequence instead of
+using our 67 hand-made features (`attack/model/cnn.py`, `attack/model/train_cnn.py`).
+
+- Model: 3 strided 1D convolution blocks (32 / 64 / 128 filters, kernel 8) with batch
+  norm and max pooling, then max- and mean-pooling over time and one linear layer.
+  About 107k weights, kept small so it trains on a laptop CPU (the Deep Fingerprinting
+  CNN is far larger and needs a GPU).
+- Input: the first 5,000 cells (+1 / -1, zero-padded).
+- Training: same stratified 80/20 split and seed as the random forest; 10% of the
+  training part held back to pick the best epoch. Adam with a one-cycle learning rate,
+  batch 128, 8 epochs (about 11 minutes per epoch on 2 CPU threads). Best validation
+  accuracy at epoch 7.
+
+| Attack (same 21,146 test traces) | Accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---|---|---|---|
+| Random forest, 67 features | 0.918 | 0.919 | 0.918 | 0.918 |
+| Small CNN, raw sequence | **0.949** | 0.950 | 0.949 | 0.949 |
+
+The CNN beats the random forest by about 3 points without any hand-made features,
+which matches the literature's finding that deep models are the stronger attack.
+Hardest sites for the CNN: site_49 (F1 0.79), site_35 (0.82), site_72 (0.83).
+Full results: `attack/results/cnn/metrics.json` and `confusion_matrix.csv`.
+
+The web interface still uses the random forest, because its feature importances are
+what the interface reports as "the feature types the model relies on most"; the CNN
+has no equivalent built in.

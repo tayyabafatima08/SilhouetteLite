@@ -109,6 +109,33 @@ differ by a point or two from section 3b, which pads the already-truncated trace
   bandwidth overhead on its own data. Our number is higher because of what we count and
   how this dataset was collected, so compare it with our padding only inside this table.
 
+## 3d. The Same Defenses Against the CNN Attack
+The same 950 held-out page loads and padding, attacked by the small CNN instead of the
+random forest (both trained on undefended traces only, not retrained):
+
+| Defense | Overhead | Random forest | Small CNN |
+|---------|----------|---------------|-----------|
+| None    | 0%     | 0.936 | **0.963** |
+| Our padding, light  | 10%  | 0.628 | **0.736** |
+| Our padding, medium | 30%  | **0.261** | 0.132 |
+| Our padding, heavy  | 60%  | **0.118** | 0.029 |
+| WTF-PAD (dataset)   | 106% | **0.043** | 0.026 |
+
+Plot: `defense/results/defense_comparison_cnn.png`. Reproduce with
+`python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir> cnn`.
+
+- **Light padding hurts the CNN less.** A few inserted cells barely change what the
+  convolution filters see, while they already shift the random forest's position-based
+  features (`chunk_out_*`, `cum_*`).
+- **Medium and heavy padding hurt the CNN more.** Once many cells are inserted, every
+  local pattern the CNN learned is broken up and shifted. At heavy padding it is at 2.9%,
+  about the same as WTF-PAD (2.6%) for a bit over half the overhead.
+- So "how good is a defense" depends on which attack you measure it against: against
+  the stronger attack on clean traffic, our medium/heavy padding looks better, not worse.
+- The same caveat applies even more strongly here: a CNN retrained on padded traces
+  would learn to ignore the dummy cells, which is exactly what published attacks do
+  against WTF-PAD (Deep Fingerprinting reaches about 90% on WTF-PAD when trained on it).
+
 ## 4. Limitations
 - Section 3 uses synthetic data. Sections 3b and 3c are real-dataset results.
 - The attacker does not retrain on defended traces (see the caveat in 3b). Deep-learning

@@ -13,3 +13,4 @@ venv/
 .venv*/
 webapp/logs/
 webapp/samples/
+*.pt
