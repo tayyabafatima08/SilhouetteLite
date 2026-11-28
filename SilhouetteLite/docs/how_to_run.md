@@ -31,6 +31,17 @@ Prints accuracy against the 1/N baseline and the top leaking features, and write
 `attack/model/rf_model.joblib` and `attack/results/` (metrics, per-site precision/recall, confusion matrix).
 On the full dataset this takes several minutes and a few GB of RAM.
 
+### Optional: the small CNN attack
+
+```powershell
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m attack.model.train_cnn
+```
+
+Trains for 8 epochs (about 1.5 hours on a laptop CPU, faster with more cores), writes
+`attack/model/cnn_model.pt` and `attack/results/cnn/`. Pass a number to change the epochs,
+e.g. `python -m attack.model.train_cnn 4`.
+
 ## 4. Run the defense experiments
 
 ```powershell
