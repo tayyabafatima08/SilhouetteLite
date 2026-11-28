@@ -42,4 +42,4 @@ To capture new traces yourself, see `defense/https_demo_traces/capture.md`.
 
 ## Notes
 - HTTPS demo traces are for pipeline demonstration only and are never passed to the classifier for training or evaluation.
-- Defense results use synthetic data until the real DF Tor dataset is added to `data/` by the Attack track.
+- With the real dataset in `data/`, the defense evaluation uses 950 held-out test traces (10 per site). Without it, it falls back to synthetic data.

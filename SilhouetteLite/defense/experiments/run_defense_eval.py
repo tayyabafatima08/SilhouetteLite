@@ -3,19 +3,36 @@ import os
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from attack.load_dataset import load_dataset
+import random
+from collections import defaultdict
+
+from attack.config import SEED
+from attack.load_dataset import load_dataset, split
 from attack.model.predict import predict
 from defense.padding.apply_padding import apply_padding, padding_overhead
 
 
-def evaluate_defense(num_samples=200):
+def _test_sample(labels, num_samples):
+    """Held-out test traces only (same split as training), spread evenly over sites.
+    The dataset is ordered by site, so taking the first N traces would test a
+    single site, mostly on traces the model trained on."""
+    _, test_idx, _, _ = split(list(range(len(labels))), labels)
+    by_site = defaultdict(list)
+    for i in sorted(test_idx):
+        by_site[labels[i]].append(i)
+    per_site = max(1, num_samples // len(by_site))
+    return [i for site in sorted(by_site) for i in by_site[site][:per_site]]
+
+
+def evaluate_defense(num_samples=950):
     traces, labels, _ = load_dataset()
+    random.seed(SEED)  # reproducible padding
 
     results = {"none": {"correct": 0, "total": 0, "overhead": 0.0}}
     for strength in ["light", "medium", "heavy"]:
         results[strength] = {"correct": 0, "total": 0, "overhead": 0.0}
 
-    for i in range(min(num_samples, len(traces))):
+    for i in _test_sample(labels, num_samples):
         trace = traces[i]
         true_label = labels[i]
 
@@ -46,4 +63,4 @@ def evaluate_defense(num_samples=200):
 
 
 if __name__ == "__main__":
-    evaluate_defense(num_samples=200)
+    evaluate_defense()
