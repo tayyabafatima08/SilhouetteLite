@@ -3,3 +3,5 @@ scikit-learn
 joblib
 flask
 matplotlib
+# optional, only for the CNN extension (CPU build: pip install torch --index-url https://download.pytorch.org/whl/cpu)
+# torch
