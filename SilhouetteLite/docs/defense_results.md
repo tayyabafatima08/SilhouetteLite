@@ -43,13 +43,80 @@ drop (light→medium: -6.0pp accuracy for +19.9pp overhead; medium→heavy: -4.0
 accuracy for +30.4pp overhead). This suggests light padding may already capture most
 of the practical defensive benefit on this feature set.
 
+## 3b. Real-Dataset Results
+Re-run on the real undefended Tor dataset (Tik-Tok "Undefended", 95 sites, 105,730
+traces; random forest retrained, 91.8% test accuracy). The evaluation now uses 950
+**held-out test traces, 10 per site**. The earlier version took the first 200 traces,
+which on the real data are all `site_00` and mostly training traces. Padding is seeded
+(seed 42) so the numbers can be reproduced.
+
+| Strength | Accuracy | Avg Overhead |
+|----------|----------|--------------|
+| None     | 0.936    | 0.0%         |
+| Light    | 0.662    | 10.1%        |
+| Medium   | 0.251    | 29.9%        |
+| Heavy    | 0.116    | 60.0%        |
+
+Random-guess baseline is 1/95 = 1.1%.
+
+On real traffic the curve is more gradual than on synthetic data. Light padding removes
+about 27 points of accuracy (93.6% → 66.2%) for 10% extra bandwidth, which still leaves
+the attacker right two times in three. Medium padding is where most of the benefit lands
+(→ 25.1% for 30% overhead). Heavy padding doubles the cost again for a further 13.5-point
+drop (→ 11.6%), still about 10x the random baseline. So on real data the best
+privacy-per-byte trade-off is around medium padding, not light padding as the synthetic
+run suggested.
+
+Caveat: the attack was trained on undefended traces and tested on padded ones. An
+attacker who retrains on padded traces would likely recover part of the lost accuracy,
+so these numbers overstate the defense's real strength.
+
+## 3c. Comparison with the Dataset's WTF-PAD Version
+The Tik-Tok dataset also ships a WTF-PAD defended copy of the same page loads, under the
+same `<site>-<instance>` file names. WTF-PAD (Juarez et al., ESORICS 2016) is an adaptive
+padding defense: it watches for gaps in traffic and fills them with dummy cells, so it
+hides bursts rather than adding cells at random positions. That lets us test both
+defenses on **exactly the same 950 held-out page loads** (10 per site), with the same
+attack (random forest trained on undefended traces, not retrained). Overhead is measured
+on full-length traces as extra cells relative to the undefended trace.
+
+| Defense | Accuracy | Avg Overhead |
+|---------|----------|--------------|
+| None    | 0.936    | 0.0%         |
+| Our padding, light  | 0.628 | 10.0%  |
+| Our padding, medium | 0.261 | 30.0%  |
+| Our padding, heavy  | 0.118 | 60.0%  |
+| WTF-PAD (dataset)   | **0.043** | 105.7% |
+
+Random-guess baseline is 1/95 = 1.1%. Plot: `defense/results/defense_comparison.png`,
+raw numbers: `defense/results/wtfpad_comparison.json`. Reproduce with
+`python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir>`.
+
+(Our padding is applied here to the full-length trace before truncation, so its rows
+differ by a point or two from section 3b, which pads the already-truncated trace.)
+
+**What this shows**
+- WTF-PAD pushes the attack down to 4.3%, close to random guessing, which none of our
+  strengths reach. But it does so at about 106% extra cells, roughly 1.8x the cost of
+  our heavy setting.
+- Per unit of overhead, our medium padding is the efficient point: it removes about 67
+  points of accuracy for 30% overhead, while going from heavy (60%) to WTF-PAD (106%)
+  buys only about 7.5 more points.
+- The two defenses are not the same kind of tool: WTF-PAD adds most dummy cells inside
+  gaps between bursts and changes the burst structure that our features (`num_runs`,
+  `mean_run`, `chunk_out_*`) depend on, which is why it degrades the attack more.
+- The WTF-PAD overhead here counts packets/cells. The WTF-PAD paper reports about 54%
+  bandwidth overhead on its own data. Our number is higher because of what we count and
+  how this dataset was collected, so compare it with our padding only inside this table.
+
 ## 4. Limitations
-- Results above use synthetic traffic data; real DF Tor dataset results pending
-  integration from the Attack track.
-- Baseline comparison against the dataset's own pre-defended trace versions is not
-  yet complete (depends on real dataset + defended-version files being added).
-- A known bug in `attack/load_dataset.py`'s `_label()` function (empty except block)
-  will need fixing before real-data labels can be processed.
+- Section 3 uses synthetic data. Sections 3b and 3c are real-dataset results.
+- The attacker does not retrain on defended traces (see the caveat in 3b). Deep-learning
+  attacks retrained on WTF-PAD traces are known to recover most of their accuracy
+  (Sirinam et al. report about 90% for Deep Fingerprinting), so neither defense should be
+  read as safe against an adaptive attacker.
+- Overhead is measured in cells, not bytes or time: the dataset has no usable timing
+  for our defense, and latency costs are out of scope.
 
 ## 5. HTTPS Demo (Task 5)
 Feature extraction was verified end-to-end on 5 real HTTPS traffic captures

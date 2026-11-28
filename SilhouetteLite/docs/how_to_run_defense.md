@@ -33,7 +33,18 @@ py -m defense.experiments.plot_overhead_curve
 
 Saves to `defense/results/accuracy_vs_overhead.png`.
 
-## 5. Run the HTTPS feature-extraction demo
+## 5. Compare with the dataset's WTF-PAD version
+
+Download `Undefended.zip` and `WTF_PAD.zip` from the Tik-Tok dataset on Zenodo
+(https://zenodo.org/records/11631265), extract them outside the repo, build `data/` from the
+undefended folder (`py -m attack.prepare_dataset <undefended_raw_dir>`), train, then:
+
+py -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir>
+
+Writes `defense/results/wtfpad_comparison.json` and `defense/results/defense_comparison.png`.
+Takes about 10 minutes on the full model.
+
+## 6. Run the HTTPS feature-extraction demo
 Pre-captured `.pcap` files are already included in `defense/https_demo_traces/`. To re-run feature extraction on them:
 
 py defense/https_demo_traces/extract_demo.py
@@ -42,4 +53,4 @@ To capture new traces yourself, see `defense/https_demo_traces/capture.md`.
 
 ## Notes
 - HTTPS demo traces are for pipeline demonstration only and are never passed to the classifier for training or evaluation.
-- Defense results use synthetic data until the real DF Tor dataset is added to `data/` by the Attack track.
+- With the real dataset in `data/`, the defense evaluation uses 950 held-out test traces (10 per site). Without it, it falls back to synthetic data.

@@ -34,5 +34,5 @@ def plot_curve(results):
 
 
 if __name__ == "__main__":
-    results = evaluate_defense(num_samples=200)
+    results = evaluate_defense()
     plot_curve(results)

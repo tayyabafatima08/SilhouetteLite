@@ -3,7 +3,7 @@
 Term project for **CS3002 Information Security (Fall 2026)**, FAST-NUCES Lahore.
 Instructor: Ms. Sarah Abid Khan
 
-**Status:** Proposal stage. Implementation in progress.
+**Status:** Attack, defense and web interface implemented. See `SilhouetteLite/docs/how_to_run.md` to run everything.
 
 ## Overview
 
@@ -59,11 +59,11 @@ The attack's confidence is mapped to a verdict:
 - Per-trace explanations (the interface reports the feature types the model relies on most)
 - Multi-role access control, PDF export, production hosting
 
-## Tech Stack (planned)
+## Tech Stack
 
 - Python, scikit-learn (optionally PyTorch for the CNN)
 - Selenium, tcpdump / scapy for capturing our own traces
-- Lightweight web interface (Streamlit or FastAPI)
+- Flask web interface (server-rendered, no JavaScript), with upload validation, CSRF protection, security headers and an action log
 
 ## Ethics
 

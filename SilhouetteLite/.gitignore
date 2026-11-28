@@ -11,3 +11,5 @@ venv/
 *.joblib
 .DS_Store
 .venv*/
+webapp/logs/
+webapp/samples/
