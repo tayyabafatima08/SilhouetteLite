@@ -30,7 +30,8 @@ BATCH = 128
 def batches(X, y, idx, shuffle, rng):
     order = rng.permutation(idx) if shuffle else np.asarray(idx)
     for start in range(0, len(order), BATCH):
-        b = np.sort(order[start:start + BATCH])
+        # Keep batch order as given: predict_idx compares outputs to y[idx] in that order.
+        b = order[start:start + BATCH]
         xb = torch.from_numpy(X[b, :TRACE_LEN].astype(np.float32)).unsqueeze(1)
         yield xb, torch.from_numpy(y[b])
 
