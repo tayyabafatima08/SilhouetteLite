@@ -11,7 +11,10 @@ exactly the same held-out page loads:
     as run_defense_eval.py);
   * overhead = extra cells relative to the undefended trace, on full-length traces.
 
-    python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir>
+    python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir> [rf|cnn]
+
+The optional last argument picks the attack: the random forest (default) or the
+small CNN from attack/model/train_cnn.py. CNN results get a "_cnn" file suffix.
 """
 
 import json
@@ -66,7 +69,15 @@ def held_out_sample(labels):
     return [i for site in sorted(by_site) for i in by_site[site][:PER_SITE]]
 
 
-def compare(undefended_dir, wtfpad_dir):
+def _predictor(attack):
+    if attack == "cnn":
+        from attack.model.cnn import predict_batch
+        return lambda traces: [p["site"] for p in predict_batch(traces)]
+    return lambda traces: [predict(t)["site"] for t in traces]
+
+
+def compare(undefended_dir, wtfpad_dir, attack="rf"):
+    predict_sites = _predictor(attack)
     labels = [_label(v) for v in np.load(DATA_DIR / "y.npy")]
     X = np.load(DATA_DIR / "X.npy", mmap_mode="r")
     files = raw_files(undefended_dir)
@@ -103,11 +114,12 @@ def compare(undefended_dir, wtfpad_dir):
             variants[strength] = (padded[:MAX_LEN], padding_overhead(und_full, padded))
         variants["wtf-pad"] = (wtf_full[:MAX_LEN], padding_overhead(und_full, wtf_full))
 
-        for name, (trace, overhead) in variants.items():
+        guesses = predict_sites([trace for trace, _ in variants.values()])
+        for (name, (_, overhead)), guess in zip(variants.items(), guesses):
             s = stats[name]
             s["total"] += 1
             s["overhead"] += overhead
-            s["correct"] += predict(trace)["site"] == truth
+            s["correct"] += guess == truth
 
     rows = []
     for name in names:
@@ -126,14 +138,18 @@ def compare(undefended_dir, wtfpad_dir):
         print(f"({missing} sampled traces had no WTF-PAD counterpart and were skipped)")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = {"rows": rows, "baseline": 1 / len(set(labels)), "skipped": missing,
+    out = {"attack": attack, "rows": rows, "baseline": 1 / len(set(labels)), "skipped": missing,
            "per_site": PER_SITE, "seed": SEED}
-    (RESULTS_DIR / "wtfpad_comparison.json").write_text(json.dumps(out, indent=2))
-    plot(rows, out["baseline"])
+    (RESULTS_DIR / f"wtfpad_comparison{_suffix(attack)}.json").write_text(json.dumps(out, indent=2))
+    plot(rows, out["baseline"], attack)
     return out
 
 
-def plot(rows, baseline):
+def _suffix(attack):
+    return "" if attack == "rf" else f"_{attack}"
+
+
+def plot(rows, baseline, attack="rf"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -156,17 +172,18 @@ def plot(rows, baseline):
     ax.set_xlabel("Bandwidth overhead (% extra cells)")
     ax.set_ylabel("Attack accuracy (%)")
     ax.set_ylim(0, 100)
-    ax.set_title("Attack accuracy vs defense overhead (950 held-out traces)")
+    who = "random forest" if attack == "rf" else "small CNN"
+    ax.set_title(f"{who} attack: accuracy vs defense overhead (950 held-out traces)")
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper right", fontsize=9)
     fig.tight_layout()
-    path = RESULTS_DIR / "defense_comparison.png"
+    path = RESULTS_DIR / f"defense_comparison{_suffix(attack)}.png"
     fig.savefig(path, dpi=150)
     print(f"saved plot -> {path}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print("usage: python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir>")
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] not in ("rf", "cnn")):
+        print("usage: python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir> [rf|cnn]")
         raise SystemExit(1)
-    compare(sys.argv[1], sys.argv[2])
+    compare(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else "rf")
