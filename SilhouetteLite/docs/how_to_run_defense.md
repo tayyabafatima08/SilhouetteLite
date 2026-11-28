@@ -33,7 +33,18 @@ py -m defense.experiments.plot_overhead_curve
 
 Saves to `defense/results/accuracy_vs_overhead.png`.
 
-## 5. Run the HTTPS feature-extraction demo
+## 5. Compare with the dataset's WTF-PAD version
+
+Download `Undefended.zip` and `WTF_PAD.zip` from the Tik-Tok dataset on Zenodo
+(https://zenodo.org/records/11631265), extract them outside the repo, build `data/` from the
+undefended folder (`py -m attack.prepare_dataset <undefended_raw_dir>`), train, then:
+
+py -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir>
+
+Writes `defense/results/wtfpad_comparison.json` and `defense/results/defense_comparison.png`.
+Takes about 10 minutes on the full model.
+
+## 6. Run the HTTPS feature-extraction demo
 Pre-captured `.pcap` files are already included in `defense/https_demo_traces/`. To re-run feature extraction on them:
 
 py defense/https_demo_traces/extract_demo.py

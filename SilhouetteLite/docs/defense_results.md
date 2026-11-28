@@ -71,11 +71,52 @@ Caveat: the attack was trained on undefended traces and tested on padded ones. A
 attacker who retrains on padded traces would likely recover part of the lost accuracy,
 so these numbers overstate the defense's real strength.
 
+## 3c. Comparison with the Dataset's WTF-PAD Version
+The Tik-Tok dataset also ships a WTF-PAD defended copy of the same page loads, under the
+same `<site>-<instance>` file names. WTF-PAD (Juarez et al., ESORICS 2016) is an adaptive
+padding defense: it watches for gaps in traffic and fills them with dummy cells, so it
+hides bursts rather than adding cells at random positions. That lets us test both
+defenses on **exactly the same 950 held-out page loads** (10 per site), with the same
+attack (random forest trained on undefended traces, not retrained). Overhead is measured
+on full-length traces as extra cells relative to the undefended trace.
+
+| Defense | Accuracy | Avg Overhead |
+|---------|----------|--------------|
+| None    | 0.936    | 0.0%         |
+| Our padding, light  | 0.628 | 10.0%  |
+| Our padding, medium | 0.261 | 30.0%  |
+| Our padding, heavy  | 0.118 | 60.0%  |
+| WTF-PAD (dataset)   | **0.043** | 105.7% |
+
+Random-guess baseline is 1/95 = 1.1%. Plot: `defense/results/defense_comparison.png`,
+raw numbers: `defense/results/wtfpad_comparison.json`. Reproduce with
+`python -m defense.experiments.compare_wtfpad <undefended_raw_dir> <wtfpad_raw_dir>`.
+
+(Our padding is applied here to the full-length trace before truncation, so its rows
+differ by a point or two from section 3b, which pads the already-truncated trace.)
+
+**What this shows**
+- WTF-PAD pushes the attack down to 4.3%, close to random guessing, which none of our
+  strengths reach. But it does so at about 106% extra cells, roughly 1.8x the cost of
+  our heavy setting.
+- Per unit of overhead, our medium padding is the efficient point: it removes about 67
+  points of accuracy for 30% overhead, while going from heavy (60%) to WTF-PAD (106%)
+  buys only about 7.5 more points.
+- The two defenses are not the same kind of tool: WTF-PAD adds most dummy cells inside
+  gaps between bursts and changes the burst structure that our features (`num_runs`,
+  `mean_run`, `chunk_out_*`) depend on, which is why it degrades the attack more.
+- The WTF-PAD overhead here counts packets/cells. The WTF-PAD paper reports about 54%
+  bandwidth overhead on its own data. Our number is higher because of what we count and
+  how this dataset was collected, so compare it with our padding only inside this table.
+
 ## 4. Limitations
-- Section 3 uses synthetic data. Section 3b is the real-dataset result.
-- Baseline comparison against the dataset's own pre-defended trace versions (e.g.
-  WTF-PAD) is not yet done.
-- The attacker does not retrain on padded traces (see the caveat in 3b).
+- Section 3 uses synthetic data. Sections 3b and 3c are real-dataset results.
+- The attacker does not retrain on defended traces (see the caveat in 3b). Deep-learning
+  attacks retrained on WTF-PAD traces are known to recover most of their accuracy
+  (Sirinam et al. report about 90% for Deep Fingerprinting), so neither defense should be
+  read as safe against an adaptive attacker.
+- Overhead is measured in cells, not bytes or time: the dataset has no usable timing
+  for our defense, and latency costs are out of scope.
 
 ## 5. HTTPS Demo (Task 5)
 Feature extraction was verified end-to-end on 5 real HTTPS traffic captures
