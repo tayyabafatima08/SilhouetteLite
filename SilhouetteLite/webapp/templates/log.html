@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Action log | SilhouetteLite{% endblock %}
+{% block content %}
+<h1>Action log</h1>
+<p class="muted">The 100 most recent actions, newest first. Trace contents are never logged, only their length and a SHA-256 prefix. Full log: <code>webapp/logs/actions.log</code>.</p>
+{% if entries %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Client</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td class="nowrap">{{ e.time }}</td>
+      <td>{{ e.action }}</td>
+      <td><span class="tag tag-{{ e.outcome }}">{{ e.outcome }}</span></td>
+      <td>{{ e.client }}</td>
+      <td class="details">{% for k, v in e.items() if k not in ("time", "action", "outcome", "client") %}<span><b>{{ k }}</b> {{ v }}</span>{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No actions logged yet.</p>
+{% endif %}
+{% endblock %}

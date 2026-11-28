@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>How identifiable is an encrypted traffic trace?</h1>
+  <p class="lead">
+    Encryption hides what a page says, not the shape of how it loads. Give SilhouetteLite a Tor
+    trace (the direction of each cell, +1 out, &minus;1 in) and a passive observer's classifier
+    will guess the site, say how sure it is, and show what dummy-cell padding does to that guess.
+  </p>
+</section>
+
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+{% if not ready %}
+  <div class="alert">
+    No trained model yet. From the <code>SilhouetteLite</code> folder run
+    <code>python -m attack.model.train_classifier</code>, then restart the app.
+  </div>
+{% else %}
+
+{% if metrics %}
+<section class="stats">
+  <div class="stat"><span class="stat-num">{{ "%.1f"|format(metrics.accuracy * 100) }}%</span><span class="stat-label">attack accuracy on held-out traces</span></div>
+  <div class="stat"><span class="stat-num">{{ "%.1f"|format(metrics.baseline * 100) }}%</span><span class="stat-label">random-guess baseline (1/N)</span></div>
+  <div class="stat"><span class="stat-num">{{ metrics.n_sites }}</span><span class="stat-label">sites in the closed world</span></div>
+</section>
+{% endif %}
+
+<section class="grid2">
+  <form class="card" method="post" action="{{ url_for('analyze') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <h2>Pick a test trace</h2>
+    <p class="muted">Held-out traces from the test split. The model never trained on these, and the true site is known, so you can check the guess.</p>
+    {% if samples %}
+      <label for="sample_id">Trace</label>
+      <select id="sample_id" name="sample_id">
+        {% for s in samples %}<option value="{{ s.id }}">{{ s.id }} ({{ s.trace|length }} cells, {{ s.source }})</option>{% endfor %}
+      </select>
+      <button type="submit">Analyze trace</button>
+    {% else %}
+      <p class="muted">No samples yet. Run <code>python -m webapp.make_samples</code>.</p>
+    {% endif %}
+  </form>
+
+  <form class="card" method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <h2>Upload a trace</h2>
+    <p class="muted">A <code>.txt</code> or <code>.csv</code> file of +1 / &minus;1 values separated by spaces, commas or new lines.
+      {{ limits.min }} to {{ "{:,}".format(limits.max) }} cells, at most {{ limits.bytes // 1024 }} KB. Trailing 0 padding is fine.</p>
+    <label for="trace_file">File</label>
+    <input id="trace_file" type="file" name="trace_file" accept=".txt,.csv" required>
+    <button type="submit">Upload and analyze</button>
+    <p class="fine">Files are checked for type, size and structure, processed in memory, and never stored.</p>
+  </form>
+</section>
+
+<section class="card">
+  <h2>What the model relies on most</h2>
+  <p class="muted">Share of the random forest's feature importance, grouped by feature type. This describes the model as a whole, not a single trace.</p>
+  {% include "_groups.html" %}
+  {% if top_features %}
+  <p class="fine">Strongest single features:
+    {% for f in top_features %}<code>{{ f.feature }}</code> {{ "%.3f"|format(f.importance) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+</section>
+
+{% if has_plot %}
+<section class="card">
+  <h2>Accuracy vs padding overhead</h2>
+  <p class="muted">From the defense experiment (<code>defense/experiments/plot_overhead_curve.py</code>).</p>
+  <img class="plot" src="{{ url_for('defense_plot') }}" alt="Line chart of classifier accuracy falling as padding bandwidth overhead rises from none to heavy">
+</section>
+{% endif %}
+
+{% endif %}
+{% endblock %}

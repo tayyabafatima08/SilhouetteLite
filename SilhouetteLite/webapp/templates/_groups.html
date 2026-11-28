@@ -1,0 +1,9 @@
+<ul class="bars">
+  {% for g in groups %}
+  <li>
+    <div class="bar-head"><span>{{ g.group }}</span><span class="num">{{ "%.0f"|format(g.importance * 100) }}%</span></div>
+    <meter min="0" max="1" value="{{ '%.4f'|format(g.importance) }}">{{ "%.0f"|format(g.importance * 100) }}%</meter>
+    {% if g.help %}<div class="fine">{{ g.help }}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

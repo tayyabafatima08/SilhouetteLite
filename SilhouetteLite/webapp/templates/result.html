@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Result: {{ r.site }} | SilhouetteLite{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('index') }}">&larr; Analyze another trace</a></p>
+
+<section class="card verdict verdict-{{ r.verdict|lower }}">
+  <div class="verdict-main">
+    <div>
+      <div class="eyebrow">{{ "Uploaded file" if source.kind == "upload" else "Test trace" }}: {{ source.label }}</div>
+      <h1>Predicted site: {{ r.site }}</h1>
+      <p class="lead">The attack is <strong>{{ "%.1f"|format(r.confidence * 100) }}%</strong> confident.
+        {% if r.correct is not none %}
+          {% if r.correct %}That is the right site.{% else %}The true site is <strong>{{ r.true_site }}</strong>, so this guess is wrong.{% endif %}
+        {% else %}The true site of an uploaded trace is unknown.{% endif %}
+      </p>
+    </div>
+    <div class="badge badge-{{ r.verdict|lower }}">{{ r.verdict }} risk</div>
+  </div>
+  <meter class="conf" min="0" max="1" low="0.4" high="0.7" optimum="0" value="{{ '%.4f'|format(r.confidence) }}">{{ "%.0f"|format(r.confidence * 100) }}%</meter>
+  <p class="fine">HIGH above 70% confidence, MEDIUM 40% to 70%, LOW below 40%.
+    Trace: {{ "{:,}".format(r.cells) }} cells, {{ "{:,}".format(r.outgoing) }} outgoing ({{ "%.0f"|format(100 * r.outgoing / r.cells) }}%), SHA-256 {{ r.digest }}&hellip;</p>
+</section>
+
+<section class="card">
+  <h2>Before and after the padding defense</h2>
+  <p class="muted">The same attack, re-run on this trace after dummy cells are inserted. Overhead is the share of extra cells sent.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Defense</th><th class="num">Overhead</th><th>Predicted</th><th class="num">Confidence</th><th>Risk</th>{% if r.correct is not none %}<th>Correct?</th>{% endif %}</tr></thead>
+    <tbody>
+      <tr>
+        <td>None</td><td class="num">0.0%</td><td>{{ r.site }}</td>
+        <td class="num">{{ "%.1f"|format(r.confidence * 100) }}%</td>
+        <td><span class="badge badge-sm badge-{{ r.verdict|lower }}">{{ r.verdict }}</span></td>
+        {% if r.correct is not none %}<td>{{ "Yes" if r.correct else "No" }}</td>{% endif %}
+      </tr>
+      {% for d in r.defense %}
+      <tr>
+        <td>{{ d.strength|capitalize }} padding</td>
+        <td class="num">{{ "%.1f"|format(d.overhead) }}%</td>
+        <td>{{ d.site }}{% if d.changed %} <span class="fine">(changed)</span>{% endif %}</td>
+        <td class="num">{{ "%.1f"|format(d.confidence * 100) }}%</td>
+        <td><span class="badge badge-sm badge-{{ d.verdict|lower }}">{{ d.verdict }}</span></td>
+        {% if r.correct is not none %}<td>{{ "Yes" if d.correct else "No" }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="fine">Padding is seeded from the trace, so the same trace always gets the same dummy cells. One trace is an example, not a measurement: see the defense results for accuracy over many traces.</p>
+</section>
+
+<section class="card">
+  <h2>Feature types the model relies on most</h2>
+  <p class="muted">Model-wide importance, not a per-trace explanation.</p>
+  {% include "_groups.html" %}
+</section>
+{% endblock %}
