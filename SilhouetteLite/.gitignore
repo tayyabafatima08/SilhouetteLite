@@ -1,7 +1,12 @@
 data/*
 !data/README.md
 defense/results/*
+!defense/results/*.png
+!defense/results/*.json
 attack/results/*
+!attack/results/*.json
+!attack/results/*.csv
+!attack/results/cnn/
 webapp/uploads/*
 !webapp/uploads/.gitkeep
 __pycache__/
@@ -14,3 +19,4 @@ venv/
 webapp/logs/
 webapp/samples/
 *.pt
+!attack/model/cnn_model.pt
