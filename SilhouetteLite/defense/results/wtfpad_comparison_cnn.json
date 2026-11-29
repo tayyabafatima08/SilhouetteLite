@@ -1,0 +1,39 @@
+{
+  "attack": "cnn",
+  "rows": [
+    {
+      "defense": "none",
+      "accuracy": 0.9631578947368421,
+      "overhead_pct": 0.0,
+      "traces": 950
+    },
+    {
+      "defense": "light",
+      "accuracy": 0.7357894736842105,
+      "overhead_pct": 10.048719780784822,
+      "traces": 950
+    },
+    {
+      "defense": "medium",
+      "accuracy": 0.13157894736842105,
+      "overhead_pct": 29.98045839326718,
+      "traces": 950
+    },
+    {
+      "defense": "heavy",
+      "accuracy": 0.029473684210526315,
+      "overhead_pct": 60.0319801479585,
+      "traces": 950
+    },
+    {
+      "defense": "wtf-pad",
+      "accuracy": 0.02631578947368421,
+      "overhead_pct": 105.67362808233577,
+      "traces": 950
+    }
+  ],
+  "baseline": 0.010526315789473684,
+  "skipped": 0,
+  "per_site": 10,
+  "seed": 42
+}
