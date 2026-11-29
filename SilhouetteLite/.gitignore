@@ -17,6 +17,7 @@ venv/
 .DS_Store
 .venv*/
 webapp/logs/
-webapp/samples/
+webapp/samples/*
+!webapp/samples/samples.json
 *.pt
 !attack/model/cnn_model.pt
